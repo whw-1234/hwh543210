@@ -1,0 +1,6 @@
+{
+  "C_Cpp.intelliSenseEngine": "default",
+  "idf.espIdfPathWin": "f:\\esp-idf\\v5.5.3\\esp-idf",
+  "idf.toolsPathWin": "f:\\esp-idf\\tools",
+  "idf.pythonInstallPath": "f:\\esp-idf\\tools\\tools\\idf-python\\3.11.2\\python.exe"
+}

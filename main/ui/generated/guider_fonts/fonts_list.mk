@@ -1,0 +1,1 @@
+GEN_CSRCS += lv_font_Acme_Regular_31.c lv_font_ZiTiQuanWeiJunHeiW22_20.c lv_font_ZiTiQuanWeiJunHeiW22_25.c lv_font_ZiTiQuanWeiJunHeiW22_16.c lv_font_montserratMedium_12.c lv_font_ZiTiQuanWeiJunHeiW22_12.c lv_font_SourceHanSerifSC_Regular_30.c
