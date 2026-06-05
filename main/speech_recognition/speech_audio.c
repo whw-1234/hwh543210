@@ -149,14 +149,14 @@ static void omni_audio_decode_task(void *pvParameters)
 
                                 if (ok) {
                                     g_audio_playback_started = true;
-                                    g_has_audio_reply = true;
+                                    g_omni_flags.has_audio_reply = true;
                                 }
                             } else {
                                 if (g_pending_audio_count >= OMNI_START_PLAY_BUFFER_PACKETS) {
                                     ok = omni_pending_audio_flush_to_speaker();
 
                                     if (ok) {
-                                        g_has_audio_reply = true;
+                                        g_omni_flags.has_audio_reply = true;
                                     }
                                 } else {
                                     ok = true;
@@ -166,7 +166,7 @@ static void omni_audio_decode_task(void *pvParameters)
                             ok = speaker_stream_enqueue_take_buffer(pcm_buf, out_len);
 
                             if (ok) {
-                                g_has_audio_reply = true;
+                                g_omni_flags.has_audio_reply = true;
                             }
                         }
 

@@ -84,14 +84,38 @@ extern TaskHandle_t g_mic_raw_monitor_task_handle;
 extern volatile bool g_mic_raw_monitor_done;
 extern bool g_is_followup_turn;
 
-extern volatile bool g_ws_connected;
-extern volatile bool g_response_done;
-extern volatile bool g_response_audio_done;
-extern volatile bool g_response_started;
-extern volatile bool g_server_speech_started;
-extern volatile bool g_server_speech_stopped;
-extern volatile bool g_input_audio_committed;
-extern volatile bool g_has_audio_reply;
+/*
+ * Omni 对话轮次标志。
+ *
+ * 按语义分三组：
+ *   ws       — WebSocket 连接状态
+ *   tx       — 音频发送控制（决定何时停止录音）
+ *   rx       — 服务器响应状态（决定何时退出等待）
+ *   result   — 本轮结果标记（决定超时后的处理方式）
+ *
+ * 由 WebSocket 回调写入，由 realtime 任务读取。
+ * 不是状态机——多个标志可以同时为 true。
+ */
+typedef struct {
+    /* WebSocket 连接状态 */
+    volatile bool ws_connected;
+
+    /* 音频发送控制：决定 realtime 任务何时停止发送音频 */
+    volatile bool server_speech_started;
+    volatile bool server_speech_stopped;
+    volatile bool input_audio_committed;
+    volatile bool response_started;
+
+    /* 服务器响应状态：决定何时退出等待循环 */
+    volatile bool response_done;
+    volatile bool response_audio_done;
+
+    /* 结果标记：决定超时后的处理方式 */
+    volatile bool has_audio_reply;
+} omni_turn_flags_t;
+
+extern omni_turn_flags_t g_omni_flags;
+
 extern volatile uint32_t g_audio_delta_count;
 extern volatile uint32_t g_audio_delta_bytes;
 

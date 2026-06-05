@@ -9,14 +9,17 @@ static SemaphoreHandle_t g_omni_mutex = NULL;
 static volatile bool g_omni_preconnected = false;
 static volatile bool g_omni_in_use = false;
 
-volatile bool g_ws_connected = false;
-volatile bool g_response_done = false;
-volatile bool g_response_audio_done = false;
-volatile bool g_response_started = false;
-volatile bool g_server_speech_started = false;
-volatile bool g_server_speech_stopped = false;
-volatile bool g_input_audio_committed = false;
-volatile bool g_has_audio_reply = false;
+omni_turn_flags_t g_omni_flags = {
+    .ws_connected = false,
+    .server_speech_started = false,
+    .server_speech_stopped = false,
+    .input_audio_committed = false,
+    .response_started = false,
+    .response_done = false,
+    .response_audio_done = false,
+    .has_audio_reply = false,
+};
+
 volatile uint32_t g_audio_delta_count = 0;
 volatile uint32_t g_audio_delta_bytes = 0;
 
@@ -102,14 +105,7 @@ static void omni_lock_init_if_needed(void)
 
 void omni_reset_turn_state(void)
 {
-    g_ws_connected = false;
-    g_response_done = false;
-    g_response_audio_done = false;
-    g_response_started = false;
-    g_server_speech_started = false;
-    g_server_speech_stopped = false;
-    g_input_audio_committed = false;
-    g_has_audio_reply = false;
+    memset((void *)&g_omni_flags, 0, sizeof(g_omni_flags));
     g_audio_delta_count = 0;
     g_audio_delta_bytes = 0;
 
@@ -368,16 +364,16 @@ static void omni_handle_event_json(const char *json_str)
         }
 
     } else if (strcmp(type->valuestring, "response.created") == 0) {
-        g_response_started = true;
+        g_omni_flags.response_started = true;
 
     } else if (strcmp(type->valuestring, "input_audio_buffer.speech_started") == 0) {
-        g_server_speech_started = true;
+        g_omni_flags.server_speech_started = true;
 
     } else if (strcmp(type->valuestring, "input_audio_buffer.speech_stopped") == 0) {
-        g_server_speech_stopped = true;
+        g_omni_flags.server_speech_stopped = true;
 
     } else if (strcmp(type->valuestring, "input_audio_buffer.committed") == 0) {
-        g_input_audio_committed = true;
+        g_omni_flags.input_audio_committed = true;
 
     } else if (strcmp(type->valuestring, "response.audio.delta") == 0) {
         cJSON *delta = cJSON_GetObjectItem(root, "delta");
@@ -387,7 +383,7 @@ static void omni_handle_event_json(const char *json_str)
         }
 
     } else if (strcmp(type->valuestring, "response.audio.done") == 0) {
-        g_response_audio_done = true;
+        g_omni_flags.response_audio_done = true;
 
     } else if (strcmp(type->valuestring, "response.audio_transcript.done") == 0) {
         cJSON *transcript = cJSON_GetObjectItem(root, "transcript");
@@ -400,7 +396,7 @@ static void omni_handle_event_json(const char *json_str)
         }
 
     } else if (strcmp(type->valuestring, "response.done") == 0) {
-        g_response_done = true;
+        g_omni_flags.response_done = true;
 
         ESP_LOGI(TAG,
                  "Omni 响应完成，音频包数=%lu 字节数=%lu",
@@ -417,7 +413,7 @@ static void omni_handle_event_json(const char *json_str)
                     ? message->valuestring
                     : "未知错误");
 
-        g_response_done = true;
+        g_omni_flags.response_done = true;
     }
 
     cJSON_Delete(root);
@@ -435,7 +431,7 @@ static void websocket_event_handler(void *handler_args,
 
     switch (event_id) {
         case WEBSOCKET_EVENT_CONNECTED:
-            g_ws_connected = true;
+            g_omni_flags.ws_connected = true;
             ESP_LOGI(TAG, "Omni WebSocket 已连接");
             break;
 
@@ -459,13 +455,13 @@ static void websocket_event_handler(void *handler_args,
 
         case WEBSOCKET_EVENT_ERROR:
             ESP_LOGE(TAG, "Omni WebSocket 错误");
-            g_response_done = true;
+            g_omni_flags.response_done = true;
             break;
 
         case WEBSOCKET_EVENT_CLOSED:
             ESP_LOGW(TAG, "Omni WebSocket 已关闭");
-            g_ws_connected = false;
-            g_response_done = true;
+            g_omni_flags.ws_connected = false;
+            g_omni_flags.response_done = true;
             break;
 
         default:
@@ -525,7 +521,7 @@ esp_err_t speech_omni_connect_new(esp_websocket_client_handle_t *out_client)
                                   websocket_event_handler,
                                   NULL);
 
-    g_ws_connected = false;
+    g_omni_flags.ws_connected = false;
 
     if (esp_websocket_client_start(*out_client) != ESP_OK) {
         esp_websocket_client_destroy(*out_client);
@@ -537,7 +533,7 @@ esp_err_t speech_omni_connect_new(esp_websocket_client_handle_t *out_client)
     for (i = 0; i < WS_CONNECT_WAIT_MS / 100; i++) {
         vTaskDelay(pdMS_TO_TICKS(100));
 
-        if (g_ws_connected && esp_websocket_client_is_connected(*out_client)) {
+        if (g_omni_flags.ws_connected && esp_websocket_client_is_connected(*out_client)) {
             break;
         }
     }

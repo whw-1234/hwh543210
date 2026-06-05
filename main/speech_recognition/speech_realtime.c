@@ -10,7 +10,7 @@ static bool wait_response_done_and_audio_idle(uint32_t timeout_ms)
     uint32_t waited = 0;
 
     while (waited < timeout_ms) {
-        if (g_response_done) {
+        if (g_omni_flags.response_done) {
             bool idle = speaker_stream_wait_idle(8000);
             return idle;
         }
@@ -186,9 +186,9 @@ void realtime_speech_recognition_task(void *pvParameters)
             goto cleanup;
         }
 
-        if (g_server_speech_stopped ||
-            g_input_audio_committed ||
-            g_response_started) {
+        if (g_omni_flags.server_speech_stopped ||
+            g_omni_flags.input_audio_committed ||
+            g_omni_flags.response_started) {
             break;
         }
     }
@@ -196,7 +196,7 @@ void realtime_speech_recognition_task(void *pvParameters)
     if (wait_response_done_and_audio_idle(RESPONSE_WAIT_MS)) {
         g_is_followup_turn = true;
 
-        if (g_has_audio_reply) {
+        if (g_omni_flags.has_audio_reply) {
             speech_post_event(EVENT_TTS_FINISHED);
         } else {
             ESP_LOGW(TAG, "未收到音频回复");

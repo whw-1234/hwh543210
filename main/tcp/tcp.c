@@ -9,7 +9,7 @@
 #include "esp_log.h"
 #include "lwip/inet.h"
 
-#define DEFAULT_TCP_SERVER_IP "100.99.120.17"
+#define DEFAULT_TCP_SERVER_IP "10.66.254.36"
 
 #define TCP_CONNECTED_BIT      BIT0
 #define TCP_STOP_BIT           BIT1
